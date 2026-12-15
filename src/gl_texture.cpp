@@ -31,7 +31,9 @@ bool GLTex_Init(GLTextureUpload& gt, int width, int height) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    std::vector<unsigned char> defaultData(width * height * 4, 128);
+    // Missing capture content must never expose a full-screen gray flash.
+    std::vector<unsigned char> defaultData(width * height * 4, 0);
+    for (size_t i = 3; i < defaultData.size(); i += 4) defaultData[i] = 255;
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                  GL_BGRA_EXT, GL_UNSIGNED_BYTE, defaultData.data());
     glBindTexture(GL_TEXTURE_2D, 0);
