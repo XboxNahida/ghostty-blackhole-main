@@ -637,6 +637,7 @@ int main(int argc, char* argv[]) {
     }
     // 让 WGC 捕获模块也把诊断写到同一个 debug 日志（用于排查黄边框）
     WGC_SetDebugLog(debugLog);
+    DXGI_SetDebugLog(debugLog);
 
     BlackholeConfig cfg;
 
@@ -1215,8 +1216,9 @@ int main(int argc, char* argv[]) {
     }
 
     // ---- 显示窗口（屏幕外初始化已完成，移入并显示） ----
-    if (debugLog) { fprintf(debugLog, "[Init] Showing window...\n"); fflush(debugLog); }
-    if (!rippleOnly && !emergenceMode) Win32GL_Show(wgl);
+    // Keep the window off-screen until a complete, color-correct first frame
+    // has been presented. Exposing an undefined front buffer can flash on HDR.
+    if (debugLog) { fprintf(debugLog, "[Init] Preparing first frame while hidden...\n"); fflush(debugLog); }
     bool recordingCaptureRuntimeAllowed = cfg.allowRecordingCapture;
     bool recordingCaptureFrozen = recordingCaptureRuntimeAllowed;
     Win32GL_SetCaptureExcluded(wgl, !recordingCaptureRuntimeAllowed);
@@ -1225,8 +1227,10 @@ int main(int argc, char* argv[]) {
                 recordingCaptureRuntimeAllowed ? "allowed with frozen desktop texture" : "excluded by display affinity");
         fflush(debugLog);
     }
-    Sleep(50);
     Win32GL_PollEvents(wgl);
+    // Establish the final DWM surface before drawing; the window remains
+    // off-screen until the initialized front buffer is ready below.
+    Win32GL_EnableLayered(wgl);
 
     // 先渲染一帧保证窗口有内容（用预热阶段已经上传过的纹理，不再重新取帧）
     {
@@ -1300,7 +1304,10 @@ int main(int argc, char* argv[]) {
     }
 
     // 启用分层模式（鼠标穿透）
-    Win32GL_EnableLayered(wgl);
+    if (!rippleOnly && !emergenceMode) {
+        Win32GL_Show(wgl);
+        if (debugLog) { fprintf(debugLog, "[Init] First frame ready; window shown\n"); fflush(debugLog); }
+    }
     bool recordingHotkeyRegistered = false;
     if (screenIdx < 0 && !rippleOnly) {
         recordingHotkeyRegistered = RegisterHotKey(

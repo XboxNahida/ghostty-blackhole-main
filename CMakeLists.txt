@@ -103,6 +103,11 @@ add_custom_command(TARGET blackhole POST_BUILD
 )
 
 if(BUILD_TESTING)
+    add_executable(hdr_conversion_tests tests/hdr_conversion_tests.cpp src/capture_dxgi.cpp)
+    target_include_directories(hdr_conversion_tests PRIVATE src)
+    target_link_libraries(hdr_conversion_tests PRIVATE d3d11 dxgi d3dcompiler user32)
+    add_test(NAME hdr_conversion_tests COMMAND hdr_conversion_tests)
+
     add_executable(render_effects_tests tests/render_effects_tests.cpp)
     add_executable(ripple_input_tests tests/ripple_input_tests.cpp)
     target_link_libraries(ripple_input_tests PRIVATE user32)
